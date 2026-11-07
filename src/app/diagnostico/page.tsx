@@ -180,7 +180,7 @@ export default function DiagnosticoPage() {
         <div className="absolute bottom-[-20%] left-[-10%] w-[50%] h-[50%] bg-emerald-900/5 rounded-full blur-3xl" />
       </div>
 
-      <div className="relative z-10 pl-64 max-w-5xl px-8 py-8">
+      <div className="relative z-10 pl-64 max-w-none px-8 py-8">
         {/* Header */}
         <div className="flex items-center gap-3 mb-8">
           <Activity className="w-6 h-6 text-emerald-400" />
