@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PS4 Jailbreak Host</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, 'SST', 'Segoe UI', sans-serif;
+      background: #0a0e17;
+      color: #e0e6ed;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .bg-glow {
+      position: fixed; top: -40%; left: -20%; width: 140%; height: 140%;
+      background: radial-gradient(ellipse at 30% 20%, rgba(30,60,180,0.12) 0%, transparent 60%),
+                  radial-gradient(ellipse at 70% 80%, rgba(100,40,200,0.08) 0%, transparent 50%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .container {
+      position: relative; z-index: 1;
+      max-width: 720px; margin: 0 auto; padding: 24px 20px;
+    }
+
+    header {
+      text-align: center; padding: 20px 0 10px;
+    }
+
+    .logo {
+      font-size: 28px; font-weight: 700; letter-spacing: 2px;
+      background: linear-gradient(135deg, #4fc3f7, #7c4dff);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .fw-badge {
+      display: inline-block; margin-top: 8px; padding: 4px 14px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px; font-size: 13px; color: #8899aa;
+    }
+
+    .fw-badge .fw-val { color: #4fc3f7; font-weight: 600; }
+
+    .status-bar {
+      margin: 16px 0; padding: 10px 16px;
+      background: rgba(255,255,255,0.04); border-radius: 10px;
+      border-left: 3px solid #4fc3f7; font-size: 13px; color: #8899aa;
+      display: none;
+    }
+    .status-bar.active { display: block; }
+    .status-bar.success { border-left-color: #66bb6a; color: #a5d6a7; }
+    .status-bar.error { border-left-color: #ef5350; color: #ef9a9a; }
+    .status-bar.running { border-left-color: #ffa726; color: #ffcc80; }
+
+    .section-title {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px;
+      color: #556677; margin: 24px 0 12px; padding-left: 4px;
+    }
+
+    .payload-grid {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+
+    .payload-card {
+      display: flex; align-items: center; gap: 16px;
+      padding: 16px 20px; background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06); border-radius: 12px;
+      cursor: pointer; transition: all 0.2s;
+      text-decoration: none; color: inherit;
+    }
+    .payload-card:hover, .payload-card:focus {
+      background: rgba(79,195,247,0.08);
+      border-color: rgba(79,195,247,0.3);
+      transform: translateY(-1px);
+    }
+    .payload-card:active { transform: translateY(0); }
+    .payload-card.selected {
+      background: rgba(79,195,247,0.1);
+      border-color: rgba(79,195,247,0.4);
+    }
+    .payload-card.disabled {
+      opacity: 0.35; pointer-events: none;
+    }
+
+    .payload-icon {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .icon-gold { background: linear-gradient(135deg, #ffa726, #ff7043); }
+    .icon-hen { background: linear-gradient(135deg, #42a5f5, #5c6bc0); }
+    .icon-tool { background: linear-gradient(135deg, #66bb6a, #26a69a); }
+    .icon-info { background: linear-gradient(135deg, #78909c, #546e7a); }
+
+    .payload-info { flex: 1; }
+    .payload-name { font-size: 16px; font-weight: 600; }
+    .payload-desc { font-size: 12px; color: #667788; margin-top: 2px; }
+
+    .payload-arrow { color: #445566; font-size: 18px; }
+
+    .option-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; margin-top: 8px;
+      background: rgba(255,255,255,0.03); border-radius: 10px;
+    }
+
+    .toggle {
+      position: relative; width: 44px; height: 24px; flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: #2a3040; border-radius: 12px; cursor: pointer;
+      transition: background 0.3s;
+    }
+    .toggle-track::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; background: #fff; border-radius: 50%;
+      transition: transform 0.3s;
+    }
+    .toggle input:checked + .toggle-track { background: #4fc3f7; }
+    .toggle input:checked + .toggle-track::after { transform: translateX(20px); }
+
+    .option-label { font-size: 14px; }
+    .option-hint { font-size: 11px; color: #556677; }
+
+    .btn-run {
+      display: block; width: 100%; margin-top: 20px; padding: 16px;
+      font-size: 17px; font-weight: 600; color: #fff; border: none;
+      border-radius: 12px; cursor: pointer;
+      background: linear-gradient(135deg, #1565c0, #7c4dff);
+      transition: all 0.2s; letter-spacing: 0.5px;
+    }
+    .btn-run:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn-run:active { transform: translateY(0); }
+    .btn-run:disabled { opacity: 0.4; pointer-events: none; }
+
+    .countdown {
+      text-align: center; margin-top: 10px;
+      font-size: 13px; color: #667788;
+    }
+
+    .log-box {
+      margin-top: 16px; padding: 12px 16px;
+      background: rgba(0,0,0,0.3); border-radius: 10px;
+      font-family: 'Menlo', 'Courier New', monospace;
+      font-size: 11px; color: #66bb6a; max-height: 200px;
+      overflow-y: auto; display: none; line-height: 1.6;
+    }
+    .log-box.active { display: block; }
+    .log-box .log-err { color: #ef5350; }
+    .log-box .log-warn { color: #ffa726; }
+    .log-box .log-info { color: #4fc3f7; }
+
+    footer {
+      text-align: center; margin-top: 32px; padding: 16px;
+      font-size: 11px; color: #334455;
+      border-top: 1px solid rgba(255,255,255,0.04);
+    }
+    footer a { color: #4fc3f7; text-decoration: none; }
+
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .pulsing { animation: pulse 1.5s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <div class="container">
+    <header>
+      <div class="logo">PS4 JAILBREAK</div>
+      <div class="fw-badge">Firmware: <span class="fw-val" id="fwDisplay">detectando...</span></div>
+    </header>
+
+    <div class="status-bar" id="statusBar"></div>
+
+    <div class="section-title">Selecione o Payload</div>
+    <div class="payload-grid">
+      <div class="payload-card selected" id="cardGoldhen" onclick="selectPayload('goldhen')">
+        <div class="payload-icon icon-gold">G</div>
+        <div class="payload-info">
+          <div class="payload-name">GoldHEN</div>
+          <div class="payload-desc">Homebrew Enabler completo - plugins, cheats, FTP, debug</div>
+        </div>
+        <div class="payload-arrow">&#9654;</div>
+      </div>
+
+      <div class="payload-card" id="cardHen" onclick="selectPayload('hen')">
+        <div class="payload-icon icon-hen">H</div>
+        <div class="payload-info">
+          <div class="payload-name">PS4-HEN</div>
+          <div class="payload-desc">Homebrew Enabler leve - instalacao de PKGs</div>
+        </div>
+        <div class="payload-arrow">&#9654;</div>
+      </div>
+    </div>
+
+    <div class="section-title">Opcoes</div>
+
+    <div class="option-row">
+      <label class="toggle">
+        <input type="checkbox" id="autostart" checked />
+        <span class="toggle-track"></span>
+      </label>
+      <div>
+        <div class="option-label">Auto-iniciar</div>
+        <div class="option-hint">Roda o exploit automaticamente ao abrir esta pagina</div>
+      </div>
+    </div>
+
+    <div class="option-row">
+      <label class="toggle">
+        <input type="checkbox" id="showLog" />
+        <span class="toggle-track"></span>
+      </label>
+      <div>
+        <div class="option-label">Mostrar log</div>
+        <div class="option-hint">Exibe detalhes tecnicos da execucao</div>
+      </div>
+    </div>
+
+    <button class="btn-run" id="btnRun" onclick="runExploit()">
+      Iniciar Jailbreak
+    </button>
+    <div class="countdown" id="countdown"></div>
+
+    <div class="log-box" id="logBox"></div>
+
+    <div class="section-title">Ferramentas</div>
+    <div class="payload-grid">
+      <div class="payload-card" onclick="window.location.href='index.html'">
+        <div class="payload-icon icon-tool">A</div>
+        <div class="payload-info">
+          <div class="payload-name">Afterglow Original</div>
+          <div class="payload-desc">Interface original do exploit afterglow</div>
+        </div>
+        <div class="payload-arrow">&#9654;</div>
+      </div>
+    </div>
+
+    <footer>
+      afterglow exploit por well0nez/m0zz | Host page personalizada
+    </footer>
+  </div>
+
+  <script>
+    var selectedPayload = 'goldhen';
+    var autoTimer = null;
+    var AUTO_SECONDS = 8;
+
+    var TARGET = {
+      hen: 'jb.html?log=1&afterglow=run&payload=hen.bin',
+      goldhen: 'jb.html?log=1&afterglow=run&mode=goldhen'
+    };
+
+    function detectFW() {
+      var ua = navigator.userAgent;
+      var el = document.getElementById('fwDisplay');
+      var match = ua.match(/PlayStation 4\/(\d+\.\d+)/);
+      if (match) {
+        el.textContent = match[1];
+        setStatus('PS4 detectado - firmware ' + match[1], 'active');
+      } else {
+        el.textContent = 'N/A (nao e PS4)';
+        setStatus('Abra esta pagina no navegador do PS4', '');
+      }
+    }
+
+    function setStatus(msg, cls) {
+      var bar = document.getElementById('statusBar');
+      bar.textContent = msg;
+      bar.className = 'status-bar active ' + cls;
+    }
+
+    function selectPayload(p) {
+      selectedPayload = p;
+      document.getElementById('cardGoldhen').classList.toggle('selected', p === 'goldhen');
+      document.getElementById('cardHen').classList.toggle('selected', p === 'hen');
+      if (autoTimer) { stopAuto(); startAuto(); }
+    }
+
+    function addLog(msg, cls) {
+      var box = document.getElementById('logBox');
+      var line = document.createElement('div');
+      line.className = cls || '';
+      line.textContent = '[' + new Date().toLocaleTimeString() + '] ' + msg;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function runExploit() {
+      stopAuto();
+      setStatus('Iniciando exploit com ' + selectedPayload.toUpperCase() + '...', 'running');
+      addLog('Redirecionando para o exploit afterglow...', 'log-info');
+      addLog('Payload: ' + selectedPayload, 'log-info');
+
+      document.getElementById('btnRun').disabled = true;
+      document.getElementById('btnRun').textContent = 'Executando...';
+
+      setTimeout(function() {
+        window.location.href = TARGET[selectedPayload];
+      }, 500);
+    }
+
+    function startAuto() {
+      var left = AUTO_SECONDS;
+      var el = document.getElementById('countdown');
+      el.textContent = 'Auto-iniciando em ' + left + 's...';
+      el.classList.add('pulsing');
+      autoTimer = setInterval(function() {
+        left--;
+        if (left <= 0) {
+          runExploit();
+          return;
+        }
+        el.textContent = 'Auto-iniciando em ' + left + 's...';
+      }, 1000);
+    }
+
+    function stopAuto() {
+      if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+      }
+      var el = document.getElementById('countdown');
+      el.textContent = '';
+      el.classList.remove('pulsing');
+    }
+
+    document.getElementById('autostart').addEventListener('change', function() {
+      if (this.checked) startAuto();
+      else stopAuto();
+    });
+
+    document.getElementById('showLog').addEventListener('change', function() {
+      document.getElementById('logBox').classList.toggle('active', this.checked);
+    });
+
+    detectFW();
+    addLog('Host page carregada', 'log-info');
+    addLog('Payload selecionado: ' + selectedPayload, '');
+
+    if (document.getElementById('autostart').checked) {
+      startAuto();
+    }
+  </script>
+</body>
+</html>
